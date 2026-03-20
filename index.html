@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tea Life ☕</title>
+<style>
+  body { font-family: Arial; text-align: center; background: #fff8f0; padding: 20px; }
+  select, button { font-size: 18px; margin: 10px; padding: 10px; border-radius: 8px; cursor: pointer; }
+  #result, #dailyTea { margin-top: 20px; font-size: 20px; color: #6b4f3b; }
+</style>
+</head>
+<body>
+<h1>Tea Life ☕</h1>
+
+<p>How are you feeling today?</p>
+<select id="mood">
+  <option value="Relaxed">Relaxed 😌</option>
+  <option value="Energetic">Energetic ⚡</option>
+  <option value="Cozy">Cozy 🛋️</option>
+  <option value="Fruity">Fruity 🍓</option>
+</select>
+
+<p>How sweet do you like your tea?</p>
+<select id="sweetness">
+  <option value="Sweet">Sweet 🍯</option>
+  <option value="Medium">Medium 🍵</option>
+  <option value="Unsweet">Unsweet 🌿</option>
+</select>
+
+<p>What time of day is it?</p>
+<select id="time">
+  <option value="Morning">Morning 🌅</option>
+  <option value="Afternoon">Afternoon ☀️</option>
+  <option value="Evening">Evening 🌙</option>
+</select>
+
+<p>How is your energy today?</p>
+<select id="energy">
+  <option value="Low">Low 🛌</option>
+  <option value="Medium">Medium ⚡</option>
+  <option value="High">High 💥</option>
+</select>
+
+<br>
+<button onclick="generateTea()">Get My Tea 🍵</button>
+<button onclick="rePickTea()">Re-Pick Tea 🔄</button>
+<div id="result"></div>
+
+<h2>Today's Tea 🌿</h2>
+<div id="dailyTea"></div>
+
+<script>
+// Create tea pool with easy-to-find ingredients
+function createTeaPool(mood) {
+  const bases = {
+    'Relaxed': ['Chamomile Tea', 'Peppermint Tea', 'Rooibos Tea', 'Green Tea'],
+    'Energetic': ['Green Tea', 'Black Tea', 'Ginger Tea', 'Lemon Tea'],
+    'Cozy': ['Black Tea', 'Chai Tea', 'Rooibos Tea', 'Cinnamon Tea'],
+    'Fruity': ['Apple Tea', 'Berry Tea', 'Peach Tea', 'Hibiscus Tea']
+  };
+  const addOns = ['Honey', 'Lemon', 'Cinnamon', 'Mint', 'Ginger', 'Milk', 'Sugar'];
+  const extras = ['Hot Water', 'Iced Water', 'Lemon Slice', 'Honey Drizzle'];
+
+  let pool = [];
+  for (let i = 0; i < 100; i++) {
+    const base = bases[mood][Math.floor(Math.random()*bases[mood].length)];
+    const addOn = addOns[Math.floor(Math.random()*addOns.length)];
+    const extra = extras[Math.floor(Math.random()*extras.length)];
+    const sweetness = ['Sweet','Medium','Unsweet'][Math.floor(Math.random()*3)];
+    const time = ['Morning','Afternoon','Evening'][Math.floor(Math.random()*3)];
+    const energy = ['Low','Medium','High'][Math.floor(Math.random()*3)];
+    const name = `${base} with ${addOn}`;
+    const ingredients = `${base} + ${addOn} + ${extra}`;
+    pool.push({name, ingredients, mood, sweetness, time, energy});
+  }
+  return pool;
+}
+
+// Generate pools for each mood
+const teaPools = {
+  'Relaxed': createTeaPool('Relaxed'),
+  'Energetic': createTeaPool('Energetic'),
+  'Cozy': createTeaPool('Cozy'),
+  'Fruity': createTeaPool('Fruity')
+};
+
+// Store last chosen tea so Re-Pick works
+let lastSelectedTea = null;
+
+function generateTea() {
+  const mood = document.getElementById('mood').value;
+  const sweetness = document.getElementById('sweetness').value;
+  const time = document.getElementById('time').value;
+  const energy = document.getElementById('energy').value;
+
+  const pool = teaPools[mood];
+  const filtered = pool.filter(t => 
+    t.sweetness === sweetness &&
+    t.time === time &&
+    t.energy === energy
+  );
+
+  if (filtered.length === 0) {
+    lastSelectedTea = pool[Math.floor(Math.random()*pool.length)];
+  } else {
+    lastSelectedTea = filtered[Math.floor(Math.random()*filtered.length)];
+  }
+
+  displayTea(lastSelectedTea);
+}
+
+function rePickTea() {
+  if (!lastSelectedTea) {
+    generateTea();
+    return;
+  }
+
+  const mood = lastSelectedTea.mood;
+  const sweetness = lastSelectedTea.sweetness;
+  const time = lastSelectedTea.time;
+  const energy = lastSelectedTea.energy;
+
+  const pool = teaPools[mood].filter(t =>
+    t.sweetness === sweetness &&
+    t.time === time &&
+    t.energy === energy &&
+    t.name !== lastSelectedTea.name // avoid same tea
+  );
+
+  if (pool.length === 0) {
+    lastSelectedTea = teaPools[mood][Math.floor(Math.random()*teaPools[mood].length)];
+  } else {
+    lastSelectedTea = pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  displayTea(lastSelectedTea);
+}
+
+function displayTea(tea) {
+  document.getElementById('result').innerHTML = `<strong>${tea.name}</strong><br>${tea.ingredients}<br><em>Enjoy your tea! 💛</em>`;
+}
+
+// Daily Tea Feature
+const dailyTeas = createTeaPool('Relaxed')
+  .concat(createTeaPool('Energetic'))
+  .concat(createTeaPool('Cozy'))
+  .concat(createTeaPool('Fruity'));
+
+function generateDailyTea() {
+  const today = new Date().toDateString();
+  const lastGenerated = localStorage.getItem('teaDate');
+  let tea;
+
+  if (lastGenerated !== today) {
+    tea = dailyTeas[Math.floor(Math.random()*dailyTeas.length)];
+    localStorage.setItem('todayTea', JSON.stringify(tea));
+    localStorage.setItem('teaDate', today);
+  } else {
+    const savedTea = localStorage.getItem('todayTea');
+    try {
+      tea = JSON.parse(savedTea);
+    } catch {
+      tea = dailyTeas[Math.floor(Math.random()*dailyTeas.length)];
+      localStorage.setItem('todayTea', JSON.stringify(tea));
+      localStorage.setItem('teaDate', today);
+    }
+  }
+
+  document.getElementById('dailyTea').innerHTML = `<strong>${tea.name}</strong><br>${tea.ingredients}<br><em>Enjoy your tea today! 💛</em>`;
+}
+
+// Initialize daily tea on load
+generateDailyTea();
+</script>
+</body>
+</html>
